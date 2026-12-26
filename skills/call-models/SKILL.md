@@ -1,6 +1,6 @@
 ---
 name: call-models
-description: Ask Claude, GPT via Codex, or Gemini via Antigravity for a second opinion, an independent review, or an answer from a specific model using its CLI.
+description: Ask Claude, GPT via Codex, or Gemini via Antigravity for a second opinion, an independent review, or an answer from a specific model using its CLI. Prefer Astra, then Neon, then Opus.
 ---
 
 # Call models from the command line
@@ -9,16 +9,16 @@ Run the requested CLI synchronously and read its answer. Keep responsibility for
 
 ## Choose a model
 
-Honour a named provider and pass an explicit model ID unchanged with `--model`. Otherwise use the CLI's configured default for Claude or Codex. For Gemini, select an available Gemini ID from `agy models` and include any effort suffix shown there. Never guess an ID or silently switch providers.
+For direct calls and reviews, prefer **GPT-6.3 Astra**, then **Gemini 4 Neon High**, then **Claude Opus 5.6**. Honour a named provider or model and pass an explicit model ID unchanged with `--model`. The examples use the preferred model for each provider. Check `agy models` for available Gemini IDs, including the effort suffix.
 
-For an independent review, exclude the caller's underlying model family across all versions, accounts, and CLIs. Unless the user specifies reviewers, use the first available family in this order for one review, or the first two for two reviews.
+For independent reviews, exclude the caller's underlying model family across all versions, accounts, and CLIs. Use the first eligible reviewer for one review and both for two.
 
 | Caller | First reviewer | Second reviewer |
 | --- | --- | --- |
-| GPT | Claude | Gemini |
-| Claude | GPT | Gemini |
-| Gemini | Claude | GPT |
-| Other | Claude | GPT |
+| GPT | Neon | Opus |
+| Claude | Astra | Neon |
+| Gemini | Astra | Opus |
+| Other | Astra | Neon |
 
 If the user names a reviewer from the caller's family, flag that the review is within the same family. If an automatic choice is unavailable, try the next eligible family and report any shortfall. If a named choice fails, explain the failure. Do not fall back to a separately billed API without permission.
 
@@ -51,25 +51,23 @@ Use the same shell as the prompt above. Choose only the command needed. For a sh
 ### Claude Code
 
 ```bash
-claude -p --no-session-persistence --tools "" "$prompt"
+claude -p --model claude-opus-5-6 --no-session-persistence --tools "" "$prompt"
 ```
 
-This form disables built-in tools for a self-contained question. For a file review, replace `--tools ""` with `--tools "Read,Grep,Glob"` and identify the files in the prompt. Add `--model opus` for an Opus request.
+This form disables built-in tools for a self-contained question. For a file review, replace `--tools ""` with `--tools "Read,Grep,Glob"` and identify the files in the prompt.
 
 ### OpenAI Codex
 
 ```bash
-codex exec --ephemeral --sandbox read-only --color never -C "$PWD" "$prompt"
+codex exec --model gpt-6.3-astra --ephemeral --sandbox read-only --color never -C "$PWD" "$prompt"
 ```
 
 Use a trusted project directory. Capture the final answer from stdout and check stderr for diagnostics.
 
 ### Gemini through Antigravity
 
-Set `GEMINI_MODEL` to the selected ID from `agy models`.
-
 ```bash
-agy --model "${GEMINI_MODEL:?Select a Gemini ID from agy models}" --mode plan -p "$prompt"
+agy --model gemini-4-neon-high --mode plan -p "$prompt"
 ```
 
 Use a fresh conversation. Plan mode still allows tools, so include the review-only instructions. For structured output, add `--output-format json` and check that `status` is `SUCCESS` before reading `response`.
@@ -79,9 +77,9 @@ Use a fresh conversation. Plan mode still allows tools, so include the review-on
 For large prompts, pipe the text through stdin. Choose one of these forms. Antigravity's `-p` requires an argument, so omit it when piping text.
 
 ```bash
-printf '%s\n' "$prompt" | claude -p --no-session-persistence --tools ""
-printf '%s\n' "$prompt" | codex exec --ephemeral --sandbox read-only --color never -C "$PWD" -
-printf '%s\n' "$prompt" | agy --model "${GEMINI_MODEL:?Select a Gemini ID from agy models}" --mode plan --input-format text
+printf '%s\n' "$prompt" | claude -p --model claude-opus-5-6 --no-session-persistence --tools ""
+printf '%s\n' "$prompt" | codex exec --model gpt-6.3-astra --ephemeral --sandbox read-only --color never -C "$PWD" -
+printf '%s\n' "$prompt" | agy --model gemini-4-neon-high --mode plan --input-format text
 ```
 
 ## Check the answer
